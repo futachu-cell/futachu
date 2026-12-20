@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="花火職人">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0d1a">
+<title>花火職人 ― 星から作る花火シミュレーション</title>
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d1a'/%3E%3Ccircle cx='32' cy='30' r='4' fill='%23ffb02e'/%3E%3Cg stroke='%23ffb02e' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M32 8v10M32 42v10M10 30h10M44 30h10M16 14l7 7M41 39l7 7M48 14l-7 7M23 39l-7 7'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" id="touchicon" href="">
+<style>
+:root{
+  --bg:#0a0d1a; --surface:#151a30; --surface2:#1e2540; --line:#343e66;
+  --text:#f1f3ff; --sub:#b4bbdc; --accent:#ffb02e; --accent-ink:#1b1200; --warn:#ff7b7b; --ok:#6fe3a0;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-size:16px;line-height:1.55}
+body{min-height:100vh;overscroll-behavior:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;touch-action:manipulation}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 16px 8px;background:rgba(10,13,26,.94);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+header h1{font-size:20px;margin:0;flex:1;letter-spacing:.05em}
+header h1 small{display:block;font-size:14px;font-weight:400;color:var(--sub);letter-spacing:0}
+.money{font-weight:700;font-size:18px;color:var(--accent);white-space:nowrap}
+.icon-btn{min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--surface);font-weight:700}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(96px + var(--safe-b))}
+.view{display:none}.view.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.card h2{font-size:18px;margin:0 0 8px}
+.sub{color:var(--sub);font-size:14px;margin:0 0 8px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row>.grow{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chip{min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--surface2);text-align:left;display:flex;align-items:center;gap:8px;cursor:pointer;transition:border-color .2s,background .2s}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:#2b2540}
+.chip[aria-pressed="true"]::after{content:"✓";margin-left:auto;color:var(--accent);font-weight:700}
+.chip .dot{width:20px;height:20px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor}
+.chip small{display:block;font-size:14px;color:var(--sub);line-height:1.3}
+.chip.col{flex-direction:column;align-items:flex-start;gap:0}
+.chip:disabled{opacity:.45}
+.btn{min-height:48px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-weight:600;cursor:pointer;transition:transform .15s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:800;width:100%;font-size:18px;min-height:56px}
+.btn.danger{border-color:var(--warn);color:var(--warn)}
+.btn.sm{min-height:44px;padding:4px 12px}
+label.sl{display:block;margin:8px 0}
+label.sl .lab{display:flex;justify-content:space-between;font-weight:600}
+label.sl output{color:var(--accent)}
+input[type=range]{width:100%;height:44px;background:transparent;-webkit-appearance:none;appearance:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--accent);margin-top:-11px;border:3px solid #fff3}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid #fff3}
+.zone{position:relative}
+.zone .band{position:absolute;top:18px;height:8px;border-radius:4px;background:rgba(111,227,160,.65);pointer-events:none}
+.burnrow{display:flex;gap:16px;align-items:center}
+.burnprev{width:88px;height:88px;border-radius:50%;flex:none;background:#000;border:1px solid var(--line)}
+canvas{display:block;width:100%;touch-action:manipulation}
+#mgCanvas{border-radius:12px;background:#0d1226;aspect-ratio:640/300}
+#packCanvas{max-width:340px;margin:0 auto;aspect-ratio:1;background:#0d1226;border-radius:50%}
+#prevCanvas{width:140px;height:140px;flex:none;background:#04060e;border-radius:12px}
+.palette{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.palette .chip{min-height:44px;padding:4px 10px}
+.ringrow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.ringrow span{flex:1;font-weight:600}
+.stat{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+.stat:last-child{border:0}
+.skywrap{position:relative;margin-bottom:16px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+#sky{height:min(54vh,520px);min-height:300px;background:#000}
+#combo{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:12px;color:var(--accent);font-weight:800}
+.shell{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.shell:last-child{border:0}
+.shell .nm{flex:1}
+.feedItem{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.feedItem:last-child{border:0}
+.rank{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:24px;font-weight:900;flex:none;background:#2a2f52}
+.r-S{background:var(--accent);color:var(--accent-ink)}.r-A{background:#ff8a5b;color:#1b0a00}.r-B{background:#5bb7ff;color:#00111f}
+.meter{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;font-size:14px;color:var(--sub);margin-top:4px}
+.meter i{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.meter i b{display:block;height:100%;background:var(--ok)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:rgba(10,13,26,.97);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+nav button{min-height:60px;border:0;background:transparent;color:var(--sub);font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer}
+nav button span{font-size:22px;line-height:1.2}
+nav button[aria-current="page"]{color:var(--accent);font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(76px + var(--safe-b));transform:translateX(-50%);background:#fff;color:#111;padding:8px 16px;border-radius:20px;font-weight:600;z-index:60;max-width:90vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+.modal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:24px 16px 16px;max-width:460px;width:100%;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 8px}
+.modal ol{padding-left:24px;margin:8px 0 16px}
+.modal li{margin-bottom:8px}
+.empty{padding:16px;text-align:center;color:var(--sub);border:1px dashed var(--line);border-radius:12px}
+.hint{color:var(--sub);font-size:14px}
+.warn{color:var(--warn)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:360px){.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>花火職人<small id="title">見習い</small></h1>
+  <div class="money" id="money" aria-live="polite">¥0</div>
+  <button class="icon-btn" id="btnHelp" aria-label="遊び方を見る">？</button>
+</header>
+
+<main>
+<!-- ===== 星づくり ===== -->
+<section class="view" id="view-star">
+  <div class="card">
+    <h2>① 星の色</h2>
+    <p class="sub">花火の色は金属の炎色反応。元素ごとに色が決まります。</p>
+    <div class="grid2" id="colorGrid"></div>
+  </div>
+  <div class="card">
+    <h2>② 星の効果</h2>
+    <div class="grid2" id="effectGrid"></div>
+    <div id="c2wrap" hidden>
+      <p class="sub" style="margin-top:16px">変化後の色</p>
+      <div class="grid2" id="color2Grid"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>③ 調合</h2>
+    <p class="sub">色剤と金属燃料の配合比。試し焼きの色を見て、澄んだ炎色になる量を探しましょう。</p>
+    <label class="sl"><span class="lab">色剤（炎色の元素）<output id="oC"></output></span><input type="range" id="rC" min="0" max="100" step="1"></label>
+    <label class="sl"><span class="lab">金属燃料（粉）<output id="oF"></output></span><input type="range" id="rF" min="0" max="100" step="1"></label>
+    <div class="burnrow"><div class="burnprev" id="burnPrev" role="img" aria-label="試し焼きの炎"></div><p id="burnAdvice" style="margin:0"></p></div>
+  </div>
+  <div class="card">
+    <h2>④ 星掛け</h2>
+    <div id="mgIdle">
+      <p class="sub">回る鍋の中で、種に火薬を少しずつ掛けて星を大きく育てます。合図の帯に重なった瞬間に「かける」を押すほど、きれいな星になります（全6回）。</p>
+      <p>1回分（16個）の材料費：<b id="starCost"></b></p>
+      <button class="btn primary" id="btnMg">星掛けを始める</button>
+    </div>
+    <div id="mgPlay" hidden>
+      <canvas id="mgCanvas" width="640" height="300" aria-label="星掛けの操作画面"></canvas>
+      <p id="mgInfo" class="sub" style="margin:8px 0" aria-live="polite"></p>
+      <button class="btn primary" id="btnHit">かける！</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>できた星</h2>
+    <div id="starInv"></div>
+  </div>
+</section>
+
+<!-- ===== 玉詰め ===== -->
+<section class="view" id="view-pack">
+  <div class="card">
+    <h2>① 玉の大きさ</h2>
+    <div class="grid3" id="sizeGrid"></div>
+    <p class="sub" id="sizeNote" style="margin:8px 0 0"></p>
+  </div>
+  <div class="card">
+    <h2>② 星を詰める</h2>
+    <p class="sub">使う星を選び、断面図の丸をタップして詰めます。外側の輪ほど遠くまで飛び、中心に近い輪は小さな芯になります。</p>
+    <div class="palette" id="palette"></div>
+    <canvas id="packCanvas" width="340" height="340" aria-label="玉の断面図。丸をタップして星を詰める"></canvas>
+    <div id="ringTools"></div>
+  </div>
+  <div class="card">
+    <h2>③ 火薬の調整</h2>
+    <label class="sl"><span class="lab">割薬（開かせる火薬）<output id="oB"></output></span>
+      <div class="zone"><div class="band" id="bandB"></div><input type="range" id="rB" min="5" max="100" step="1"></div></label>
+    <p class="hint" style="margin:0 0 8px">緑の帯が目安。星が多いほど多めに。少ないと小さく、多すぎると星が荒れます。</p>
+    <label class="sl"><span class="lab">揚薬（打ち上げる火薬）<output id="oL"></output></span><input type="range" id="rL" min="0" max="100" step="1"></label>
+    <label class="sl"><span class="lab">導火線の長さ<output id="oFu"></output></span><input type="range" id="rFu" min="10" max="60" step="1"></label>
+    <p id="timeNote" style="margin:0"></p>
+  </div>
+  <div class="card">
+    <h2>完成予想</h2>
+    <div class="row" style="flex-wrap:nowrap;align-items:flex-start">
+      <canvas id="prevCanvas" width="280" height="280" aria-label="完成予想図"></canvas>
+      <div class="grow" id="packStats"></div>
+    </div>
+  </div>
+  <button class="btn primary" id="btnBuild">玉を完成させる</button>
+</section>
+
+<!-- ===== 打ち上げ ===== -->
+<section class="view" id="view-launch">
+  <div class="skywrap"><canvas id="sky" aria-label="夜空。花火が上がります"></canvas><div id="combo" hidden></div></div>
+  <div class="card">
+    <div class="row"><h2 class="grow" style="margin:0">完成した玉（<span id="shellCount">0</span>）</h2><button class="btn sm" id="btnFinale">フィナーレ（全部連続）</button></div>
+    <div id="shelf" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>今夜の結果</h2>
+    <div id="feed"></div>
+  </div>
+</section>
+
+<!-- ===== 記録・設定 ===== -->
+<section class="view" id="view-log">
+  <div class="card"><h2>職人の記録</h2><div id="stats"></div></div>
+  <div class="card"><h2>打ち上げ履歴</h2><div id="history"></div></div>
+  <div class="card">
+    <h2>設定</h2>
+    <div class="row"><button class="btn" id="btnSound" aria-pressed="true">音：入</button><button class="btn" id="btnQuality">表示：標準</button></div>
+    <p class="hint">表示を「軽量」にすると、星の数を減らして動きを軽くします。</p>
+  </div>
+  <div class="card" id="aidCard" hidden>
+    <h2>資金援助</h2>
+    <p class="sub">資金も材料も尽きてしまったときだけ、町内会から支援金（¥800）が出ます。</p>
+    <button class="btn" id="btnAid">支援金を受け取る</button>
+  </div>
+  <div class="card">
+    <h2>データ</h2>
+    <p class="sub">記録はこの端末の中だけに保存されます。機種変更の前に書き出しておくと安心です。</p>
+    <div class="row"><button class="btn" id="btnExport">書き出す</button><button class="btn" id="btnImport">読み込む</button><button class="btn danger" id="btnReset">最初からやり直す</button></div>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <p class="hint" id="verNote" style="margin-top:16px"></p>
+  </div>
+</section>
+</main>
+
+<nav aria-label="メニュー">
+  <button data-view="star"><span aria-hidden="true">✨</span>星づくり</button>
+  <button data-view="pack"><span aria-hidden="true">🎆</span>玉詰め</button>
+  <button data-view="launch"><span aria-hidden="true">🚀</span>打ち上げ</button>
+  <button data-view="log"><span aria-hidden="true">📒</span>記録</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modalRoot"></div>
+
+<script>
+'use strict';
+const APP_VERSION = 1;
+const SAVE_KEY = 'hanabi-shokunin-save';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+
+/* ================= データ定義 ================= */
+const COLORS = {
+  red:   {name:'赤', el:'ストロンチウム', hex:'#ff4040', cost:100, c0:55, f0:35, hard:1.0},
+  orange:{name:'橙', el:'カルシウム',     hex:'#ff9a2e', cost:90,  c0:50, f0:40, hard:1.0},
+  yellow:{name:'黄', el:'ナトリウム',     hex:'#ffe14a', cost:90,  c0:60, f0:45, hard:1.0},
+  green: {name:'緑', el:'バリウム',       hex:'#38e070', cost:120, c0:60, f0:40, hard:1.2},
+  blue:  {name:'青', el:'銅（難しい）',   hex:'#3d8bff', cost:200, c0:70, f0:25, hard:1.7},
+  purple:{name:'紫', el:'ストロンチウム＋銅', hex:'#b65cff', cost:180, c0:65, f0:30, hard:1.5},
+  gold:  {name:'金', el:'鉄・木炭の粉',   hex:'#ffc24a', cost:80,  c0:30, f0:70, hard:0.9},
+  silver:{name:'銀', el:'アルミ・チタン粉', hex:'#e6f0ff', cost:80,  c0:25, f0:75, hard:0.9},
+};
+const COLOR_KEYS = Object.keys(COLORS);
+const EFFECTS = {
+  plain:  {name:'牡丹（ぼたん）', short:'牡丹', desc:'丸く開く基本の星', mult:1},
+  trail:  {name:'菊（きく）',     short:'菊',   desc:'尾を引いて咲く',   mult:1.3},
+  twinkle:{name:'瞬き',           short:'瞬き', desc:'チカチカ点滅',     mult:1.6},
+  change: {name:'変色',           short:'変色', desc:'途中で色が変わる', mult:2},
+};
+const SIZES = {
+  s3:{name:'3号玉', cost:100, base:450,  maxH:90,  R:28, rings:[{n:12,r:0.90,name:'外輪'}]},
+  s5:{name:'5号玉', cost:250, base:1100, maxH:150, R:48, rings:[{n:16,r:0.90,name:'外輪'},{n:8,r:0.50,name:'芯'}]},
+  s8:{name:'8号玉', cost:600, base:2800, maxH:220, R:70, rings:[{n:24,r:0.92,name:'外輪'},{n:14,r:0.62,name:'中輪'},{n:6,r:0.32,name:'芯'}]},
+};
+const TITLES = [[0,'見習い'],[3000,'弟子'],[10000,'職人'],[30000,'親方'],[100000,'名人']];
+const BATCH = 16, K_DRAG = 1.6, G_STAR = 7, TIME_SCALE = 0.6;
+
+/* ================= 状態・保存 ================= */
+function defaultState() {
+  return {
+    v: APP_VERSION, money: 2000, totalEarned: 0, launched: 0, best: 0, nextId: 2,
+    stars: [{id:1, c:'red', e:'trail', c2:null, q:0.7, n:BATCH}],
+    shells: [], log: [], draft: null, view: 'star',
+    sel: {c:'red', e:'plain', c2:'green', cf:55, ff:35},
+    settings: {sound:true, low:false}, tutorial:false,
+  };
+}
+let state = defaultState();
+
+function sanitize(raw) {
+  const d = defaultState();
+  if (!raw || typeof raw !== 'object') return d;
+  const num = (v, def, a = -Infinity, b = Infinity) => (typeof v === 'number' && isFinite(v)) ? clamp(v, a, b) : def;
+  d.money = num(raw.money, d.money, 0, 1e12);
+  d.totalEarned = num(raw.totalEarned, 0, 0, 1e12);
+  d.launched = num(raw.launched, 0, 0, 1e9);
+  d.best = num(raw.best, 0, 0, 100);
+  d.nextId = num(raw.nextId, 2, 2, 1e12);
+  const okStar = s => s && COLORS[s.c] && EFFECTS[s.e] && typeof s.q === 'number';
+  const fixStar = s => ({id: num(s.id, 0), c: s.c, e: s.e, c2: (s.e === 'change' && COLORS[s.c2]) ? s.c2 : null, q: clamp(s.q, 0, 1)});
+  d.stars = Array.isArray(raw.stars) ? raw.stars.filter(okStar).map(s => Object.assign(fixStar(s), {n: num(s.n, 0, 0, 9999)})) : d.stars;
+  const okShell = h => h && SIZES[h.size] && Array.isArray(h.slots) && h.slots.length === SIZES[h.size].rings.length;
+  d.shells = Array.isArray(raw.shells) ? raw.shells.filter(okShell).map(h => ({
+    id: num(h.id, 0), name: String(h.name || SIZES[h.size].name).slice(0, 40), size: h.size,
+    slots: h.slots.map(r => Array.isArray(r) ? r.map(s => okStar(s) ? fixStar(s) : null) : []),
+    burst: num(h.burst, .5, .05, 1), lift: num(h.lift, .7, 0, 1), fuse: num(h.fuse, 3, 1, 6),
+  })) : [];
+  d.log = Array.isArray(raw.log) ? raw.log.slice(0, 100).map(l => ({t: num(l.t, 0), name: String(l.name || '').slice(0, 40), score: num(l.score, 0, 0, 100), rank: String(l.rank || 'D').slice(0, 1), reward: num(l.reward, 0)})) : [];
+  if (raw.draft && okShell({size: raw.draft.size, slots: raw.draft.slots})) {
+    d.draft = {size: raw.draft.size,
+      slots: raw.draft.slots.map(r => Array.isArray(r) ? r.map(s => okStar(s) ? fixStar(s) : null) : []),
+      burst: num(raw.draft.burst, .5, .05, 1), lift: num(raw.draft.lift, .7, 0, 1), fuse: num(raw.draft.fuse, 3, 1, 6)};
+    SIZES[d.draft.size].rings.forEach((rg, i) => { while (d.draft.slots[i].length < rg.n) d.draft.slots[i].push(null); d.draft.slots[i].length = rg.n; });
+  }
+  if (['star','pack','launch','log'].includes(raw.view)) d.view = raw.view;
+  if (raw.sel && COLORS[raw.sel.c] && EFFECTS[raw.sel.e]) {
+    d.sel = {c: raw.sel.c, e: raw.sel.e, c2: COLORS[raw.sel.c2] ? raw.sel.c2 : 'green', cf: num(raw.sel.cf, 55, 0, 100), ff: num(raw.sel.ff, 35, 0, 100)};
+  }
+  if (raw.settings) d.settings = {sound: raw.settings.sound !== false, low: !!raw.settings.low};
+  d.tutorial = !!raw.tutorial;
+  return d;
+}
+function load() {
+  try { const t = localStorage.getItem(SAVE_KEY); if (t) state = sanitize(JSON.parse(t)); } catch (e) { state = defaultState(); }
+}
+let saveWarned = false;
+function save() {
+  try { state.v = APP_VERSION; localStorage.setItem(SAVE_KEY, JSON.stringify(state)); }
+  catch (e) { if (!saveWarned) { saveWarned = true; toast('保存できませんでした。「記録」から書き出しておくと安心です'); } }
+}
+
+/* ================= 共通UI ================= */
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
+}
+function modal(html, buttons) {
+  return new Promise(res => {
+    const root = $('#modalRoot');
+    root.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="box">' + html + '<div class="row" style="margin-top:16px;justify-content:flex-end" id="mbtns"></div></div></div>';
+    const bx = $('#mbtns', root);
+    buttons.forEach(b => {
+      const el = document.createElement('button');
+      el.className = 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : '');
+      if (b.primary) el.style.width = 'auto';
+      el.textContent = b.label;
+      el.onclick = () => { root.innerHTML = ''; res(b.value); };
+      bx.appendChild(el);
+    });
+    const first = $('#mbtns button', root); if (first) first.focus();
+  });
+}
+const confirmDlg = (msg, ok) => modal('<p>' + esc(msg) + '</p>', [{label:'やめる', value:false}, {label:ok, value:true, danger:true}]);
+function showTutorial() {
+  return modal(`<h2>花火職人へようこそ</h2>
+    <ol>
+      <li><b>星づくり</b>：色と効果をえらび、調合して「星掛け」。星の品質が花火の美しさを決めます。</li>
+      <li><b>玉詰め</b>：玉の断面に星を丸く均等に詰め、割薬・揚薬・導火線を調整して玉を完成させます。</li>
+      <li><b>打ち上げ</b>：玉を打ち上げて採点。頂点で開くと高得点。賞金で材料を買い足しましょう。</li>
+    </ol>
+    <p class="hint">コツ：導火線は「頂点まで約○秒」の表示に合わせる。星は輪ごとにすき間なく、同じ数だけ詰める。連続して打つとコンボボーナス！</p>`,
+    [{label:'はじめる', value:true, primary:true}]);
+}
+
+/* ================= 計算ロジック ================= */
+const ringsOf = k => SIZES[k].rings;
+const capacity = k => ringsOf(k).reduce((a, r) => a + r.n, 0);
+const countFilled = slots => slots.reduce((a, r) => a + r.filter(Boolean).length, 0);
+const colorName = k => COLORS[k].name;
+function starLabel(s) {
+  if (s.e === 'change') return colorName(s.c) + '→' + colorName(s.c2 || 'green') + ' 変色';
+  return colorName(s.c) + '・' + EFFECTS[s.e].short;
+}
+function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+function starRgb(colorKey, q) {
+  const [r, g, b] = hexToRgb(COLORS[colorKey].hex);
+  const wash = (1 - q) * 0.5, br = 0.65 + 0.35 * q;
+  return [r, g, b].map(v => Math.round(clamp((v + (255 - v) * wash) * br, 0, 255)));
+}
+function starCost(sel) {
+  const c = COLORS[sel.c];
+  let base = c.cost + (sel.e === 'change' ? COLORS[sel.c2].cost * 0.5 : 0);
+  return Math.round(base * EFFECTS[sel.e].mult * 1.5 / 10) * 10;
+}
+function composition(sel) {
+  const c = COLORS[sel.c], dc = sel.cf - c.c0, df = sel.ff - c.f0;
+  const comp = Math.max(0, 1 - Math.hypot(dc * c.hard / 50, df * c.hard / 45));
+  return {dc, df, comp};
+}
+function adviceText(sel) {
+  const {dc, df, comp} = composition(sel);
+  if (comp > 0.85) return '鮮やかで澄んだ炎色です。とても良い配合！';
+  const a = [];
+  if (df > 8) a.push('白っぽく濁っています（金属燃料が多め）');
+  else if (df < -8) a.push('炎が暗く勢いがありません（金属燃料が少なめ）');
+  if (dc > 8) a.push('煙が多く色がくすんでいます（色剤が多め）');
+  else if (dc < -8) a.push('色が薄く淡いです（色剤が少なめ）');
+  return a.length ? a.join('。') + '。' : 'もう少し整えると色が冴えます。';
+}
+function idealBurst(fill) { return clamp(0.28 + 0.5 * fill, 0.25, 0.8); }
+function flightOf(sizeKey, lift) {
+  const h = SIZES[sizeKey].maxH * (0.35 + 0.65 * lift);
+  return {h, T: TIME_SCALE * Math.sqrt(2 * h / 9.8)};
+}
+function uniformity(sizeKey, slots) {
+  let wsum = 0, acc = 0;
+  ringsOf(sizeKey).forEach((rg, ri) => {
+    let cx = 0, cy = 0, cnt = 0;
+    slots[ri].forEach((s, k) => {
+      if (!s) return;
+      const a = 2 * Math.PI * k / rg.n; cx += Math.cos(a); cy += Math.sin(a); cnt++;
+    });
+    if (!cnt) return;
+    const R = Math.hypot(cx, cy) / cnt;
+    const u = cnt >= 3 ? 1 - R : (cnt === 2 ? 1 - R : 0.3);
+    acc += u * cnt; wsum += cnt;
+  });
+  return wsum ? acc / wsum : 0;
+}
+function avgQuality(slots) {
+  let s = 0, n = 0;
+  slots.forEach(r => r.forEach(x => { if (x) { s += x.q; n++; } }));
+  return n ? s / n : 0;
+}
+function distinctColors(slots) {
+  const set = new Set();
+  slots.forEach(r => r.forEach(x => { if (x) set.add(x.c); }));
+  return set.size;
+}
+function rankOf(sc) { return sc >= 90 ? 'S' : sc >= 75 ? 'A' : sc >= 60 ? 'B' : sc >= 40 ? 'C' : 'D'; }
+function scoreShell(sh, tFuse, tActual, grounded) {
+  const cap = capacity(sh.size), filled = countFilled(sh.slots), fill = filled / cap;
+  const uni = uniformity(sh.size, sh.slots);
+  const pattern = clamp(0.75 * uni + 0.25 * fill, 0, 1);
+  const quality = avgQuality(sh.slots);
+  const dev = Math.abs(tFuse - tActual) / tActual;
+  const timing = grounded ? 0 : clamp(1 - dev * 4, 0, 1);
+  const ideal = idealBurst(fill);
+  const burstSc = clamp(1 - Math.abs(sh.burst - ideal) / 0.4, 0, 1);
+  const bonus = Math.min(6, (distinctColors(sh.slots) - 1) * 3);
+  const total = clamp(Math.round(100 * (0.30 * pattern + 0.25 * quality + 0.25 * timing + 0.20 * burstSc) + bonus), 0, 100);
+  const adv = [];
+  const parts = [['pattern', pattern], ['quality', quality], ['timing', timing], ['burst', burstSc]].sort((a, b) => a[1] - b[1]);
+  const w = parts[0][0];
+  if (total >= 90) adv.push('見事な大輪！ 観客から大きな拍手が起きました');
+  else if (w === 'pattern') adv.push(fill < 0.6 ? '星が足りず隙間だらけの花になりました' : '星の並びに偏りがあり、形がいびつでした。輪ごとに均等に詰めましょう');
+  else if (w === 'quality') adv.push('星の品質が低めで、色がくすみました。調合と星掛けを丁寧に');
+  else if (w === 'timing') adv.push(grounded ? '低すぎる位置で開き危険でした。導火線を短くしましょう' : (tFuse < tActual ? '導火線が短く、頂点に届く前に開きました' : '導火線が長く、頂点を過ぎて落ちながら開きました'));
+  else adv.push(sh.burst < ideal ? '割薬が少なく、小ぶりな花になりました' : '割薬が多すぎて星が荒れました');
+  return {total, pattern, quality, timing, burst: burstSc, rank: rankOf(total), advice: adv[0], dev};
+}
+function titleOf(earned) { let t = TITLES[0][1]; TITLES.forEach(([v, n]) => { if (earned >= v) t = n; }); return t; }
+
+/* ================= ヘッダー・画面切替 ================= */
+function renderHeader() {
+  $('#money').textContent = yen(state.money);
+  $('#title').textContent = '称号：' + titleOf(state.totalEarned);
+}
+function setView(v) {
+  state.view = v;
+  $$('.view').forEach(e => e.classList.toggle('on', e.id === 'view-' + v));
+  $$('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
+  window.scrollTo(0, 0);
+  if (v === 'launch') { resizeSky(); renderLaunch(); }
+  if (v === 'pack') renderPack();
+  if (v === 'star') renderStar();
+  if (v === 'log') renderLog();
+  save();
+}
+
+/* ================= 星づくり ================= */
+function chipHtml(attr, key, selected, inner, cls = '') {
+  return `<button class="chip ${cls}" ${attr}="${key}" aria-pressed="${selected}">${inner}</button>`;
+}
+function renderStar() {
+  const s = state.sel;
+  $('#colorGrid').innerHTML = COLOR_KEYS.map(k => chipHtml('data-c', k, s.c === k,
+    `<span class="dot" style="background:${COLORS[k].hex};color:${COLORS[k].hex}"></span><span><b>${COLORS[k].name}</b><small>${COLORS[k].el}</small></span>`)).join('');
+  $('#effectGrid').innerHTML = Object.keys(EFFECTS).map(k => chipHtml('data-e', k, s.e === k,
+    `<span><b>${EFFECTS[k].name}</b><small>${EFFECTS[k].desc}</small></span>`)).join('');
+  $('#c2wrap').hidden = s.e !== 'change';
+  $('#color2Grid').innerHTML = COLOR_KEYS.filter(k => k !== s.c).map(k => chipHtml('data-c2', k, s.c2 === k,
+    `<span class="dot" style="background:${COLORS[k].hex};color:${COLORS[k].hex}"></span><b>${COLORS[k].name}</b>`)).join('');
+  if (s.e === 'change' && (s.c2 === s.c || !COLORS[s.c2])) s.c2 = COLOR_KEYS.find(k => k !== s.c);
+  $('#rC').value = s.cf; $('#rF').value = s.ff;
+  updateBurn();
+  renderStarInv();
+}
+function updateBurn() {
+  const s = state.sel, c = COLORS[s.c];
+  $('#oC').textContent = s.cf + '%'; $('#oF').textContent = s.ff + '%';
+  const {dc, df} = composition(s);
+  const white = clamp(df / 50, 0, 1) * 0.7 + clamp(-dc / 60, 0, 0.5);
+  const bright = 1 - clamp(-df / 50, 0, 0.6) - clamp(dc / 70, 0, 0.5);
+  const [r, g, b] = hexToRgb(c.hex).map(v => Math.round(clamp((v + (255 - v) * clamp(white, 0, 0.85)) * (0.4 + 0.6 * bright), 0, 255)));
+  $('#burnPrev').style.background = `radial-gradient(circle,#fff 0%,rgb(${r},${g},${b}) 38%,rgba(${r},${g},${b},0) 72%)`;
+  $('#burnAdvice').textContent = adviceText(s);
+  const cost = starCost(s);
+  $('#starCost').textContent = yen(cost);
+  const btn = $('#btnMg');
+  btn.disabled = state.money < cost;
+  btn.textContent = state.money < cost ? '資金が足りません' : '星掛けを始める';
+}
+function renderStarInv() {
+  const list = state.stars.filter(s => s.n > 0);
+  $('#starInv').innerHTML = list.length ? list.map(s => {
+    const rgb = starRgb(s.c, s.q);
+    return `<div class="shell"><span class="chip dot" style="width:20px;height:20px;padding:0;min-height:0;border:0;border-radius:50%;background:rgb(${rgb});flex:none"></span><span class="nm">${esc(starLabel(s))}<br><span class="hint">品質 ${Math.round(s.q * 100)} ／ ${s.n}個</span></span></div>`;
+  }).join('') : '<div class="empty">まだ星がありません。色と配合を決めて「星掛けを始める」を押しましょう。</div>';
+}
+
+/* --- 星掛けミニゲーム --- */
+const mg = {on:false, round:0, accs:[], t:0, center:.5, half:.1, speed:2, phase:0, msg:'', msgT:0, pos:.5, sel:null};
+const MG_ROUNDS = 6;
+function mgNewRound() {
+  const hard = COLORS[mg.sel.c].hard;
+  mg.center = 0.22 + Math.random() * 0.56;
+  mg.half = clamp(0.12 / hard * (1 - mg.round * 0.07), 0.04, 0.14);
+  mg.speed = 1.7 + mg.round * 0.4;
+  mg.phase = Math.random() * 6.28;
+  mg.t = 0;
+}
+function mgStart() {
+  const s = state.sel, cost = starCost(s);
+  if (state.money < cost) { toast('資金が足りません'); return; }
+  mg.sel = Object.assign({}, s); mg.on = true; mg.round = 0; mg.accs = []; mg.msg = ''; mg.msgT = 0;
+  mgNewRound();
+  $('#mgIdle').hidden = true; $('#mgPlay').hidden = false;
+  $('#mgInfo').textContent = '帯に重なった瞬間に「かける！」（1/' + MG_ROUNDS + '回目）';
+}
+function mgHit() {
+  if (!mg.on) return;
+  const d = Math.abs(mg.pos - mg.center);
+  const acc = d <= mg.half * 0.35 ? 1 : Math.max(0, 1 - (d - mg.half * 0.35) / (mg.half * 2.65));
+  mg.accs.push(acc);
+  mg.msg = acc > 0.9 ? 'ぴったり！' : acc > 0.6 ? '良い' : acc > 0.3 ? 'ややズレ' : 'ズレた…'; mg.msgT = 0.8;
+  mg.round++;
+  if (mg.round >= MG_ROUNDS) { mgFinish(); return; }
+  mgNewRound();
+  $('#mgInfo').textContent = '帯に重なった瞬間に「かける！」（' + (mg.round + 1) + '/' + MG_ROUNDS + '回目）';
+}
+function mgFinish() {
+  mg.on = false;
+  const s = mg.sel, cost = starCost(s);
+  const avg = mg.accs.reduce((a, b) => a + b, 0) / mg.accs.length;
+  const q = clamp(0.4 * composition(s).comp + 0.6 * avg, 0, 1);
+  state.money = Math.max(0, state.money - cost);
+  state.stars.push({id: state.nextId++, c: s.c, e: s.e, c2: s.e === 'change' ? s.c2 : null, q, n: BATCH});
+  $('#mgIdle').hidden = false; $('#mgPlay').hidden = true;
+  toast(starLabel(s) + 'の星が' + BATCH + '個できました（品質 ' + Math.round(q * 100) + '）');
+  save(); renderHeader(); updateBurn(); renderStarInv();
+}
+function drawMg(dt) {
+  const cv = $('#mgCanvas'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  c.clearRect(0, 0, W, H);
+  mg.t += dt; mg.pos = 0.5 + 0.5 * Math.sin(mg.t * mg.speed + mg.phase);
+  if (mg.msgT > 0) mg.msgT -= dt;
+  const col = COLORS[mg.sel.c].hex;
+  // 鍋
+  const cx = W / 2, cy = 110;
+  c.fillStyle = '#1b2244'; c.beginPath(); c.arc(cx, cy, 92, 0, 7); c.fill();
+  c.strokeStyle = '#5b6aa8'; c.lineWidth = 4; c.stroke();
+  // 星（層ごと）
+  const rad = 14 + mg.accs.length * 11, ang = performance.now() / 600;
+  for (let i = mg.accs.length - 1; i >= 0; i--) {
+    c.fillStyle = col; c.globalAlpha = 0.35 + 0.65 * mg.accs[i];
+    c.beginPath(); c.arc(cx, cy, 14 + (i + 1) * 11, 0, 7); c.fill();
+  }
+  c.globalAlpha = 1; c.fillStyle = '#fff';
+  c.beginPath(); c.arc(cx + Math.cos(ang) * 4, cy + Math.sin(ang) * 4, 8, 0, 7); c.fill();
+  c.strokeStyle = '#ffffff55'; c.lineWidth = 2;
+  c.beginPath(); c.arc(cx, cy, rad + 5, ang, ang + 1.6); c.stroke();
+  // バー
+  const bx = 40, bw = W - 80, by = 232;
+  c.fillStyle = '#2a335e'; c.fillRect(bx, by - 10, bw, 20);
+  c.fillStyle = 'rgba(111,227,160,.85)';
+  c.fillRect(bx + (mg.center - mg.half) * bw, by - 14, mg.half * 2 * bw, 28);
+  const mx = bx + mg.pos * bw;
+  c.fillStyle = '#ffb02e'; c.beginPath(); c.moveTo(mx, by - 20); c.lineTo(mx - 12, by - 44); c.lineTo(mx + 12, by - 44); c.closePath(); c.fill();
+  c.fillRect(mx - 2, by - 20, 4, 40);
+  c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center';
+  if (mg.msgT > 0) { c.globalAlpha = clamp(mg.msgT / 0.4, 0, 1); c.fillText(mg.msg, cx, 44); c.globalAlpha = 1; }
+  c.font = '20px sans-serif'; c.textAlign = 'left'; c.fillText((Math.min(mg.round + 1, MG_ROUNDS)) + ' / ' + MG_ROUNDS, 16, 28);
+}
+
+/* ================= 玉詰め ================= */
+let packSel = null;
+function newDraft(size) {
+  return {size, slots: ringsOf(size).map(rg => new Array(rg.n).fill(null)), burst: 0.5, lift: 0.7, fuse: 3.0};
+}
+function ensureDraft() { if (!state.draft) state.draft = newDraft('s3'); return state.draft; }
+function returnStar(snap) {
+  const e = state.stars.find(s => s.id === snap.id);
+  if (e) e.n++; else state.stars.push({id: snap.id, c: snap.c, e: snap.e, c2: snap.c2, q: snap.q, n: 1});
+}
+function clearDraftSlots(d) {
+  d.slots.forEach(r => r.forEach((s, i) => { if (s) { returnStar(s); r[i] = null; } }));
+}
+function cleanupStars() {
+  const d = state.draft;
+  const used = new Set();
+  if (d) d.slots.forEach(r => r.forEach(s => { if (s) used.add(s.id); }));
+  state.stars = state.stars.filter(s => s.n > 0 || used.has(s.id));
+}
+function placeAt(ri, si) {
+  const d = ensureDraft(), cur = d.slots[ri][si];
+  if (cur) { returnStar(cur); d.slots[ri][si] = null; return true; }
+  const e = state.stars.find(s => s.id === packSel);
+  if (!e || e.n <= 0) { toast(packSel ? 'この星は使い切りました' : '先に使う星を選んでください'); return false; }
+  e.n--; d.slots[ri][si] = {id: e.id, c: e.c, e: e.e, c2: e.c2, q: e.q};
+  return true;
+}
+function fillRing(ri) {
+  const d = ensureDraft(), e = state.stars.find(s => s.id === packSel);
+  if (!e || e.n <= 0) { toast(packSel ? 'この星は使い切りました' : '先に使う星を選んでください'); return; }
+  let placed = 0;
+  d.slots[ri].forEach((s, i) => { if (!s && e.n > 0) { e.n--; d.slots[ri][i] = {id: e.id, c: e.c, e: e.e, c2: e.c2, q: e.q}; placed++; } });
+  if (placed && e.n <= 0 && d.slots[ri].some(x => !x)) toast('星が足りず、全部は詰められませんでした');
+}
+function clearRing(ri) {
+  const d = ensureDraft();
+  d.slots[ri].forEach((s, i) => { if (s) { returnStar(s); d.slots[ri][i] = null; } });
+}
+function slotPos(ri, k, size, R0) {
+  const rg = ringsOf(size)[ri], a = 2 * Math.PI * k / rg.n + ri * Math.PI / rg.n;
+  return {x: Math.sin(a) * rg.r * R0, y: -Math.cos(a) * rg.r * R0};
+}
+function renderPack() {
+  const d = ensureDraft();
+  $('#sizeGrid').innerHTML = Object.keys(SIZES).map(k => chipHtml('data-size', k, d.size === k,
+    `<span><b>${SIZES[k].name}</b><small>${capacity(k)}個・${yen(SIZES[k].cost)}</small></span>`, 'col')).join('');
+  $('#sizeNote').textContent = '賞金の目安：' + SIZES[d.size].name + ' 最大 ' + yen(SIZES[d.size].base) + '（得点で変わります）';
+  renderPalette();
+  renderRingTools();
+  $('#rB').value = Math.round(d.burst * 100); $('#rL').value = Math.round(d.lift * 100); $('#rFu').value = Math.round(d.fuse * 10);
+  updatePackInfo();
+}
+function renderPalette() {
+  const d = ensureDraft();
+  const list = state.stars.filter(s => s.n > 0);
+  if (packSel && !list.some(s => s.id === packSel)) packSel = null;
+  if (!packSel && list.length) packSel = list[0].id;
+  $('#palette').innerHTML = list.length ? list.map(s => {
+    const rgb = starRgb(s.c, s.q);
+    return chipHtml('data-star', s.id, packSel === s.id, `<span class="dot" style="background:rgb(${rgb});color:rgb(${rgb})"></span><span>${esc(starLabel(s))} <small style="display:inline">Q${Math.round(s.q * 100)}×${s.n}</small></span>`);
+  }).join('') : '<div class="empty" style="width:100%">使える星がありません。「星づくり」で星を作りましょう。</div>';
+}
+function renderRingTools() {
+  const d = ensureDraft();
+  $('#ringTools').innerHTML = ringsOf(d.size).map((rg, i) => {
+    const n = d.slots[i].filter(Boolean).length;
+    return `<div class="ringrow"><span>${rg.name}（${n}/${rg.n}）</span><button class="btn sm" data-fill="${i}">詰める</button><button class="btn sm" data-clear="${i}">外す</button></div>`;
+  }).join('');
+}
+function drawPack() {
+  const d = ensureDraft(), cv = $('#packCanvas'), c = cv.getContext('2d'), W = cv.width, R0 = 150;
+  c.clearRect(0, 0, W, W);
+  const cx = W / 2;
+  c.save(); c.translate(cx, cx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, R0);
+  g.addColorStop(0, '#2d2418'); g.addColorStop(1, '#16182c');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, R0, 0, 7); c.fill();
+  c.strokeStyle = '#8a93c8'; c.lineWidth = 4; c.stroke();
+  // 割薬の中心
+  const cr = 10 + d.burst * 40;
+  const gb = c.createRadialGradient(0, 0, 0, 0, 0, cr);
+  gb.addColorStop(0, 'rgba(255,176,46,.9)'); gb.addColorStop(1, 'rgba(255,176,46,0)');
+  c.fillStyle = gb; c.beginPath(); c.arc(0, 0, cr, 0, 7); c.fill();
+  // 導火線
+  c.strokeStyle = '#d8c28a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -R0); c.lineTo(0, -R0 - 0); c.stroke();
+  ringsOf(d.size).forEach((rg, ri) => {
+    for (let k = 0; k < rg.n; k++) {
+      const p = slotPos(ri, k, d.size, R0 - 12), s = d.slots[ri][k];
+      if (!s) {
+        c.strokeStyle = '#4a5486'; c.lineWidth = 2; c.setLineDash([3, 3]);
+        c.beginPath(); c.arc(p.x, p.y, 11, 0, 7); c.stroke(); c.setLineDash([]);
+      } else {
+        const rgb = starRgb(s.c, s.q);
+        c.fillStyle = `rgb(${rgb})`; c.shadowColor = `rgb(${rgb})`; c.shadowBlur = 8;
+        c.beginPath(); c.arc(p.x, p.y, 11, 0, 7); c.fill(); c.shadowBlur = 0;
+        if (s.e === 'change') { c.fillStyle = `rgb(${starRgb(s.c2 || 'green', s.q)})`; c.beginPath(); c.arc(p.x, p.y, 11, -Math.PI / 2, Math.PI / 2); c.fill(); }
+        if (s.e === 'trail') { c.strokeStyle = '#fff9'; c.lineWidth = 2; c.beginPath(); c.arc(p.x, p.y, 6, 0, 7); c.stroke(); }
+        if (s.e === 'twinkle') { c.fillStyle = '#fff'; c.fillRect(p.x - 1.5, p.y - 6, 3, 12); c.fillRect(p.x - 6, p.y - 1.5, 12, 3); }
+      }
+    }
+  });
+  c.restore();
+}
+function updatePackInfo() {
+  const d = ensureDraft();
+  $('#oB').textContent = Math.round(d.burst * 100) + '%';
+  $('#oL').textContent = Math.round(d.lift * 100) + '%';
+  $('#oFu').textContent = d.fuse.toFixed(1) + '秒';
+  const cap = capacity(d.size), filled = countFilled(d.slots), fill = filled / cap, ideal = idealBurst(fill);
+  const band = $('#bandB'), lo = clamp(ideal - 0.12, 0.05, 1), hi = clamp(ideal + 0.12, 0.05, 1);
+  // スライダー5〜100に対する位置（つまみ幅を考慮した概算）
+  band.style.left = 'calc(15px + (100% - 30px) * ' + ((lo * 100 - 5) / 95) + ')';
+  band.style.width = 'calc((100% - 30px) * ' + ((hi - lo) * 100 / 95) + ')';
+  const f = flightOf(d.size, d.lift);
+  const diff = d.fuse - f.T;
+  $('#timeNote').innerHTML = `頂点まで約 <b>${f.T.toFixed(1)}秒</b>（高さ約${Math.round(f.h)}m）` +
+    (Math.abs(diff) <= 0.15 ? '　<span style="color:var(--ok)">ちょうど良い長さ</span>' : diff < 0 ? '　<span class="warn">導火線が短め</span>' : '　<span class="warn">導火線が長め</span>');
+  const uni = uniformity(d.size, d.slots), q = avgQuality(d.slots);
+  $('#packStats').innerHTML =
+    `<div class="stat"><span>星の数</span><b>${filled}/${cap}</b></div>` +
+    `<div class="stat"><span>形のそろい</span><b>${filled ? Math.round(uni * 100) + '%' : '―'}</b></div>` +
+    `<div class="stat"><span>星の品質</span><b>${filled ? Math.round(q * 100) : '―'}</b></div>` +
+    `<div class="stat"><span>色の数</span><b>${distinctColors(d.slots)}</b></div>` +
+    `<div class="stat"><span>玉の費用</span><b>${yen(SIZES[d.size].cost)}</b></div>`;
+  drawPack(); drawPreview();
+  const b = $('#btnBuild');
+  b.textContent = '玉を完成させる（' + yen(SIZES[d.size].cost) + '）';
+  b.disabled = false;
+}
+function drawPreview() {
+  const d = ensureDraft(), cv = $('#prevCanvas'), c = cv.getContext('2d'), W = cv.width;
+  c.fillStyle = '#04060e'; c.fillRect(0, 0, W, W);
+  c.globalCompositeOperation = 'lighter';
+  const cap = capacity(d.size), filled = countFilled(d.slots), ideal = idealBurst(filled / cap);
+  const ratio = d.burst / ideal, factor = ratio < 1 ? 0.5 + 0.5 * ratio : 1 + 0.3 * (ratio - 1);
+  const sc = (W * 0.46) * clamp(factor, 0.4, 1.25);
+  const cx = W / 2, cy = W / 2, M = 12;
+  ringsOf(d.size).forEach((rg, ri) => {
+    for (let k = 0; k < rg.n; k++) {
+      const s = d.slots[ri][k]; if (!s) continue;
+      const a = 2 * Math.PI * k / rg.n + ri * Math.PI / rg.n;
+      const px = Math.abs(Math.sin(a)) * rg.r, py = Math.cos(a) * rg.r;
+      const m = Math.max(2, Math.round(M * px / 0.9));
+      const rgb = starRgb(s.c, s.q);
+      c.fillStyle = `rgb(${rgb})`;
+      for (let j = 0; j < m; j++) {
+        const ph = 2 * Math.PI * j / m + 0.3;
+        const X = px * Math.cos(ph), Z = px * Math.sin(ph);
+        const sx = cx + X * sc, sy = cy - (py + Z * 0.22) * sc;
+        c.globalAlpha = 0.9; c.beginPath(); c.arc(sx, sy, 2.6, 0, 7); c.fill();
+      }
+    }
+  });
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  if (!filled) { c.fillStyle = '#b4bbdc'; c.font = '20px sans-serif'; c.textAlign = 'center'; c.fillText('星を詰めると', cx, cy - 8); c.fillText('ここに表示', cx, cy + 20); }
+}
+function buildShell() {
+  const d = ensureDraft(), S = SIZES[d.size], filled = countFilled(d.slots);
+  if (filled < 3) { toast('星を3個以上詰めてください'); return; }
+  if (state.money < S.cost) { toast('資金が足りません（玉の費用 ' + yen(S.cost) + '）'); return; }
+  const cnt = {}; d.slots.forEach(r => r.forEach(s => { if (s) cnt[s.c] = (cnt[s.c] || 0) + 1; }));
+  const cols = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 3).map(colorName).join('・');
+  const effC = {}; d.slots.forEach(r => r.forEach(s => { if (s) effC[s.e] = (effC[s.e] || 0) + 1; }));
+  const eff = Object.keys(effC).sort((a, b) => effC[b] - effC[a])[0];
+  state.money -= S.cost;
+  state.shells.push({id: state.nextId++, name: S.name + ' ' + cols + EFFECTS[eff].short, size: d.size,
+    slots: JSON.parse(JSON.stringify(d.slots)), burst: d.burst, lift: d.lift, fuse: d.fuse});
+  d.slots = ringsOf(d.size).map(rg => new Array(rg.n).fill(null));
+  cleanupStars(); save(); renderHeader(); renderPack();
+  toast('玉が完成！「打ち上げ」で夜空へ');
+}
+
+/* ================= 音 ================= */
+let AC = null, noiseBuf = null;
+function audio() {
+  if (!state.settings.sound) return null;
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const len = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
+      const dd = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) dd[i] = Math.random() * 2 - 1;
+    } catch (e) { AC = null; return null; }
+  }
+  if (AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function noise(a, t, dur, type, f0, f1, vol, q) {
+  const src = a.createBufferSource(); src.buffer = noiseBuf;
+  const f = a.createBiquadFilter(); f.type = type; f.Q.value = q || 1;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = a.createGain(); g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.05, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(a.destination);
+  src.start(t, Math.random()); src.stop(t + dur + 0.05);
+}
+function sndLaunch(dur) { const a = audio(); if (!a) return; noise(a, a.currentTime, Math.min(dur, 1.4), 'bandpass', 500, 2600, 0.25, 1.2); }
+function sndBurst(delay, size) {
+  const a = audio(); if (!a) return;
+  const t = a.currentTime + delay, vol = {s3: .55, s5: .8, s8: 1}[size] || .7;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.5);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.7 * vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.75);
+  noise(a, t, 0.8, 'lowpass', 1400, 200, 0.5 * vol, 0.7);
+  for (let i = 0; i < 10; i++) noise(a, t + 0.15 + Math.random() * 1.1, 0.06, 'bandpass', 3500 + Math.random() * 2500, 3000, 0.12 * vol, 3);
+}
+
+/* ================= 打ち上げシミュレーション ================= */
+const sky = $('#sky'), sctx = sky.getContext('2d');
+let SW = 300, SH = 300, DPR = 1, U = 1, GY = 260, bgCanvas = null;
+const sim = {flights: [], parts: [], flashes: [], lastBurst: 0, combo: 0, queue: [], qTimer: 0, padIdx: 0};
+const spriteCache = new Map();
+function sprite(rgb) {
+  const key = rgb.map(v => v >> 4).join(',');
+  let s = spriteCache.get(key);
+  if (!s) {
+    s = document.createElement('canvas'); s.width = s.height = 32;
+    const c = s.getContext('2d'), g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+    const [r, gg, b] = rgb.map(v => Math.min(255, (v >> 4 << 4) + 8));
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, `rgba(${r},${gg},${b},1)`); g.addColorStop(1, `rgba(${r},${gg},${b},0)`);
+    c.fillStyle = g; c.fillRect(0, 0, 32, 32);
+    spriteCache.set(key, s);
+  }
+  return s;
+}
+function resizeSky() {
+  const r = sky.getBoundingClientRect();
+  if (!r.width) return;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  SW = Math.round(r.width * DPR); SH = Math.round(r.height * DPR);
+  sky.width = SW; sky.height = SH;
+  U = SH / 400; GY = SH * 0.88;
+  buildBg();
+}
+function buildBg() {
+  bgCanvas = document.createElement('canvas'); bgCanvas.width = SW; bgCanvas.height = SH;
+  const c = bgCanvas.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, GY);
+  g.addColorStop(0, '#01020a'); g.addColorStop(0.7, '#0a1232'); g.addColorStop(1, '#1b2350');
+  c.fillStyle = g; c.fillRect(0, 0, SW, SH);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${0.2 + rnd() * 0.6})`; const s = (rnd() < 0.15 ? 2 : 1) * DPR; c.fillRect(rnd() * SW, rnd() * GY * 0.8, s, s); }
+  // 街のシルエット
+  c.fillStyle = '#04050c';
+  let x = 0;
+  while (x < SW) {
+    const w = (14 + rnd() * 30) * DPR, h = (10 + rnd() * 38) * DPR;
+    c.fillRect(x, GY - h, w, h + SH);
+    c.fillStyle = 'rgba(255,214,120,.55)';
+    for (let i = 0; i < 3; i++) if (rnd() < 0.6) c.fillRect(x + rnd() * (w - 3 * DPR), GY - h + 4 * DPR + rnd() * (h - 8 * DPR), 2 * DPR, 2 * DPR);
+    c.fillStyle = '#04050c'; x += w + rnd() * 6 * DPR;
+  }
+  c.fillRect(0, GY, SW, SH - GY);
+}
+function worldToScreen(x, y, z) { return [SW / 2 + x * U, GY - (y + (z || 0) * 0.22) * U]; }
+function padX(i) { const p = [-0.34, -0.17, 0, 0.17, 0.34]; return p[i % 5] * SW / U; }
+
+function launchShell(sh) {
+  const f = flightOf(sh.size, sh.lift);
+  const Tact = f.T * (1 + (Math.random() - 0.5) * 0.08);
+  sim.flights.push({sh, x0: padX(sim.padIdx++) + (Math.random() - 0.5) * 20, t: 0, h: f.h, T: Tact, fuse: sh.fuse, wind: (Math.random() - 0.5) * 3});
+  sndLaunch(Math.min(sh.fuse, f.T));
+}
+function altitude(f, t) { const k = 1 - t / f.T; return f.h * (1 - k * k); }
+function addPart(p) { sim.parts.push(p); }
+function burstShell(f) {
+  const sh = f.sh, S = SIZES[sh.size];
+  const y = altitude(f, f.fuse), grounded = y <= 3;
+  const bx = f.x0 + f.wind * f.fuse, by = Math.max(y, 2);
+  const filled = countFilled(sh.slots), cap = capacity(sh.size), ideal = idealBurst(filled / cap);
+  const ratio = sh.burst / ideal;
+  const factor = ratio < 1 ? 0.5 + 0.5 * ratio : 1 + 0.3 * (ratio - 1);
+  const scatter = Math.min(0.6, Math.max(0, ratio - 1) * 0.5);
+  const M = state.settings.low ? 8 : 13, rot = Math.random() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot);
+  const speedScale = grounded ? 0.25 : 1;
+  let lead = [255, 255, 255];
+  ringsOf(sh.size).forEach((rg, ri) => {
+    for (let k = 0; k < rg.n; k++) {
+      const s = sh.slots[ri][k]; if (!s) continue;
+      const a = 2 * Math.PI * k / rg.n + ri * Math.PI / rg.n;
+      const px = Math.abs(Math.sin(a)) * rg.r, py = Math.cos(a) * rg.r;
+      const m = Math.max(2, Math.round(M * px / 0.9));
+      const rgb = starRgb(s.c, s.q), rgb2 = s.e === 'change' ? starRgb(s.c2 || 'green', s.q) : rgb;
+      lead = rgb;
+      for (let j = 0; j < m; j++) {
+        const ph = 2 * Math.PI * j / m + (Math.random() - 0.5) * 0.2;
+        let dx = px * Math.cos(ph), dz = px * Math.sin(ph), dy = py;
+        const sp = S.R * K_DRAG * factor * speedScale * (1 + (Math.random() - 0.5) * (0.05 + scatter * 0.5));
+        const fizz = Math.random() < (1 - s.q) * 0.18 + scatter * 0.6;
+        const vx = (dx * cr - dz * sr) * sp, vz = (dx * sr + dz * cr) * sp, vy = dy * sp;
+        addPart({x: bx, y: by, z: 0, vx, vy, vz, age: 0,
+          life: fizz ? 0.3 + Math.random() * 0.4 : (2.3 + Math.random() * 0.6 + (s.e === 'trail' ? 0.7 : 0)) * (0.75 + 0.25 * s.q),
+          rgb, rgb2, e: s.e, tw: Math.random() * 6.28, hist: [], hl: s.e === 'trail' ? (state.settings.low ? 8 : 14) : s.e === 'twinkle' ? 3 : s.e === 'change' ? 6 : 3, sz: 1});
+      }
+    }
+  });
+  const [sx, sy] = worldToScreen(bx, by, 0);
+  sim.flashes.push({x: sx, y: sy, age: 0, rgb: lead, r: S.R * U * 2.2});
+  const delay = 0.2 + by / 400;
+  sndBurst(delay, sh.size);
+  // 採点
+  const sc = scoreShell(sh, f.fuse, f.T, grounded);
+  const now = performance.now();
+  sim.combo = (now - sim.lastBurst < 5500 && sim.lastBurst) ? sim.combo + 1 : 1;
+  sim.lastBurst = now;
+  const comboBonus = Math.min(0.5, (sim.combo - 1) * 0.1);
+  const reward = Math.round(S.base * Math.pow(sc.total / 100, 1.5) * (1 + comboBonus));
+  state.money += reward; state.totalEarned += reward; state.launched++; state.best = Math.max(state.best, sc.total);
+  state.log.unshift({t: Date.now(), name: sh.name, score: sc.total, rank: sc.rank, reward});
+  state.log.length = Math.min(state.log.length, 100);
+  save(); renderHeader();
+  sim.feed = sim.feed || [];
+  sim.feed.unshift({name: sh.name, sc, reward, combo: sim.combo, comboBonus});
+  sim.feed.length = Math.min(sim.feed.length, 10);
+  renderFeed(); showCombo();
+}
+function showCombo() {
+  const el = $('#combo');
+  if (sim.combo >= 2) { el.hidden = false; el.textContent = 'コンボ ×' + sim.combo + '（賞金+' + Math.round(Math.min(0.5, (sim.combo - 1) * 0.1) * 100) + '%）'; }
+  else el.hidden = true;
+}
+function updateSim(dt) {
+  // 上昇中の玉
+  for (let i = sim.flights.length - 1; i >= 0; i--) {
+    const f = sim.flights[i]; f.t += dt;
+    const y = altitude(f, Math.min(f.t, f.fuse));
+    const x = f.x0 + f.wind * f.t;
+    if (y > 0) for (let n = 0; n < 2; n++) addPart({x, y, z: 0, vx: (Math.random() - 0.5) * 8, vy: -8 - Math.random() * 10, vz: 0, age: 0, life: 0.5 + Math.random() * 0.5, rgb: [255, 190, 100], rgb2: [255, 190, 100], e: 'plain', tw: 0, hist: [], hl: 0, sz: 0.5});
+    f.cx = x; f.cy = y;
+    if (f.t >= f.fuse) { sim.flights.splice(i, 1); burstShell(f); }
+  }
+  const dr = Math.exp(-K_DRAG * dt);
+  for (let i = sim.parts.length - 1; i >= 0; i--) {
+    const p = sim.parts[i]; p.age += dt;
+    if (p.age >= p.life) { sim.parts.splice(i, 1); continue; }
+    p.vx *= dr; p.vy *= dr; p.vz *= dr; p.vy -= G_STAR * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    if (p.hl) { const [sx, sy] = worldToScreen(p.x, p.y, p.z); p.hist.push(sx, sy); if (p.hist.length > p.hl * 2) p.hist.splice(0, 2); }
+  }
+  for (let i = sim.flashes.length - 1; i >= 0; i--) { sim.flashes[i].age += dt; if (sim.flashes[i].age > 0.45) sim.flashes.splice(i, 1); }
+  if (sim.queue.length) {
+    sim.qTimer -= dt;
+    if (sim.qTimer <= 0) { launchShell(sim.queue.shift()); sim.qTimer = 0.55; }
+  }
+}
+function drawSky() {
+  const c = sctx;
+  c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  if (bgCanvas) c.drawImage(bgCanvas, 0, 0); else { c.fillStyle = '#000'; c.fillRect(0, 0, SW, SH); }
+  c.globalCompositeOperation = 'lighter';
+  for (const fl of sim.flashes) {
+    const a = 0.6 * (1 - fl.age / 0.45), g = c.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, fl.r);
+    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.3, `rgba(${fl.rgb[0]},${fl.rgb[1]},${fl.rgb[2]},${a * 0.5})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(fl.x - fl.r, fl.y - fl.r, fl.r * 2, fl.r * 2);
+  }
+  for (const f of sim.flights) {
+    if (f.cy === undefined) continue;
+    const [sx, sy] = worldToScreen(f.cx, f.cy, 0);
+    c.globalAlpha = 1; c.drawImage(sprite([255, 240, 200]), sx - 7 * DPR, sy - 7 * DPR, 14 * DPR, 14 * DPR);
+  }
+  for (const p of sim.parts) {
+    const fr = p.age / p.life;
+    let a = fr < 0.65 ? 1 : (1 - fr) / 0.35;
+    let rgb = p.rgb, sz = (p.sz === 0.5 ? 5 : 12) * DPR;
+    if (p.e === 'change' && fr > 0.5) { rgb = p.rgb2; if (fr < 0.58) sz *= 1.6; }
+    if (p.e === 'twinkle' && fr > 0.25) a *= Math.sin(p.age * 38 + p.tw) > 0.1 ? 1 : 0.12;
+    if (a <= 0.01) continue;
+    const [sx, sy] = worldToScreen(p.x, p.y, p.z);
+    if (p.hl && p.hist.length >= 4) {
+      c.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; c.lineWidth = 1.6 * DPR; c.lineCap = 'round';
+      const h = p.hist, half = Math.floor(h.length / 4) * 2;
+      c.globalAlpha = a * 0.3; c.beginPath(); c.moveTo(h[0], h[1]);
+      for (let i = 2; i <= half; i += 2) c.lineTo(h[i], h[i + 1]); c.stroke();
+      c.globalAlpha = a * 0.8; c.beginPath(); c.moveTo(h[half], h[half + 1]);
+      for (let i = half + 2; i < h.length; i += 2) c.lineTo(h[i], h[i + 1]); c.lineTo(sx, sy); c.stroke();
+    }
+    c.globalAlpha = a;
+    c.drawImage(sprite(rgb), sx - sz / 2, sy - sz / 2, sz, sz);
+  }
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+}
+function renderLaunch() {
+  const sh = state.shells;
+  $('#shellCount').textContent = sh.length;
+  $('#btnFinale').disabled = sh.length < 2;
+  $('#shelf').innerHTML = sh.length ? sh.map(s => {
+    const f = flightOf(s.size, s.lift);
+    return `<div class="shell"><span class="nm"><b>${esc(s.name)}</b><br><span class="hint">星${countFilled(s.slots)}個・頂点まで約${f.T.toFixed(1)}秒／導火線${s.fuse.toFixed(1)}秒</span></span><button class="btn sm" data-launch="${s.id}" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">打ち上げ</button></div>`;
+  }).join('') : '<div class="empty">打ち上げる玉がありません。「玉詰め」で玉を完成させましょう。</div>';
+  renderFeed();
+}
+function renderFeed() {
+  const fd = sim.feed || [];
+  $('#feed').innerHTML = fd.length ? fd.map(it => {
+    const s = it.sc, bar = (n, v) => `<span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i><span>${Math.round(v * 100)}</span>`;
+    return `<div class="feedItem"><div class="rank r-${s.rank}">${s.rank}</div><div style="flex:1"><b>${esc(it.name)}　${s.total}点</b>　<span style="color:var(--accent)">+${yen(it.reward)}${it.combo >= 2 ? '（コンボ×' + it.combo + '）' : ''}</span>
+      <div class="meter">${bar('形', s.pattern)}${bar('星', s.quality)}${bar('時機', s.timing)}${bar('割薬', s.burst)}</div>
+      <div class="hint" style="margin-top:4px">${esc(s.advice)}</div></div></div>`;
+  }).join('') : '<div class="empty">まだ打ち上げていません。</div>';
+}
+function startLaunch(id) {
+  const i = state.shells.findIndex(s => s.id === id);
+  if (i < 0) return;
+  audio();
+  const [sh] = state.shells.splice(i, 1);
+  launchShell(sh); save(); renderLaunch();
+}
+function finale() {
+  if (state.shells.length < 2) return;
+  audio();
+  sim.queue.push(...state.shells.splice(0)); sim.qTimer = 0;
+  save(); renderLaunch();
+}
+
+/* ================= 記録・設定 ================= */
+function renderLog() {
+  const stock = state.stars.reduce((a, s) => a + s.n, 0);
+  $('#stats').innerHTML =
+    `<div class="stat"><span>称号</span><b>${titleOf(state.totalEarned)}</b></div>` +
+    `<div class="stat"><span>所持金</span><b>${yen(state.money)}</b></div>` +
+    `<div class="stat"><span>累計の賞金</span><b>${yen(state.totalEarned)}</b></div>` +
+    `<div class="stat"><span>打ち上げた玉</span><b>${state.launched}発</b></div>` +
+    `<div class="stat"><span>最高得点</span><b>${state.best}点</b></div>` +
+    `<div class="stat"><span>手持ちの星／玉</span><b>${stock}個／${state.shells.length}発</b></div>`;
+  $('#history').innerHTML = state.log.length ? state.log.slice(0, 20).map(l => {
+    const d = new Date(l.t), ds = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return `<div class="stat"><span>${ds}　${esc(l.name)}</span><b>${esc(l.rank)} ${l.score}点 ${yen(l.reward)}</b></div>`;
+  }).join('') : '<div class="empty">まだ記録がありません。最初の一発を打ち上げましょう。</div>';
+  $('#btnSound').textContent = '音：' + (state.settings.sound ? '入' : '切');
+  $('#btnSound').setAttribute('aria-pressed', state.settings.sound);
+  $('#btnQuality').textContent = '表示：' + (state.settings.low ? '軽量' : '標準');
+  const broke = state.money < 100 && !state.stars.some(s => s.n > 0) && !state.shells.length && !(state.draft && countFilled(state.draft.slots));
+  $('#aidCard').hidden = !broke;
+  $('#verNote').textContent = '花火職人 バージョン ' + APP_VERSION;
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(state)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'hanabi-shokunin-save.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('書き出しました');
+}
+function importData(file) {
+  const rd = new FileReader();
+  rd.onload = async () => {
+    let raw;
+    try { raw = JSON.parse(rd.result); } catch (e) { toast('読み込めません：ファイルの形式が違います'); return; }
+    if (!raw || typeof raw.money !== 'number' || !Array.isArray(raw.stars)) { toast('読み込めません：花火職人のデータではありません'); return; }
+    if (!(await confirmDlg('いまのデータを、読み込むデータで置き換えます。よろしいですか？', '置き換える'))) return;
+    state = sanitize(raw); save(); renderAll(); toast('読み込みました');
+  };
+  rd.onerror = () => toast('ファイルを読めませんでした');
+  rd.readAsText(file);
+}
+
+/* ================= 初期化・イベント ================= */
+function renderAll() { renderHeader(); setView(state.view); }
+function bindEvents() {
+  $$('nav button').forEach(b => b.onclick = () => setView(b.dataset.view));
+  $('#btnHelp').onclick = () => showTutorial();
+  // 星づくり
+  $('#colorGrid').onclick = e => { const b = e.target.closest('[data-c]'); if (!b || mg.on) return; state.sel.c = b.dataset.c;
+    state.sel.cf = COLORS[b.dataset.c].c0; state.sel.ff = COLORS[b.dataset.c].f0; save(); renderStar(); };
+  $('#effectGrid').onclick = e => { const b = e.target.closest('[data-e]'); if (!b || mg.on) return; state.sel.e = b.dataset.e; save(); renderStar(); };
+  $('#color2Grid').onclick = e => { const b = e.target.closest('[data-c2]'); if (!b || mg.on) return; state.sel.c2 = b.dataset.c2; save(); renderStar(); };
+  $('#rC').oninput = e => { state.sel.cf = +e.target.value; updateBurn(); save(); };
+  $('#rF').oninput = e => { state.sel.ff = +e.target.value; updateBurn(); save(); };
+  $('#btnMg').onclick = mgStart;
+  $('#btnHit').onclick = mgHit;
+  $('#mgCanvas').addEventListener('pointerdown', mgHit);
+  // 玉詰め
+  $('#sizeGrid').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; const d = ensureDraft();
+    if (d.size !== b.dataset.size) { clearDraftSlots(d); const nd = newDraft(b.dataset.size); nd.burst = d.burst; nd.lift = d.lift; nd.fuse = d.fuse; state.draft = nd; } save(); renderPack(); };
+  $('#palette').onclick = e => { const b = e.target.closest('[data-star]'); if (!b) return; packSel = +b.dataset.star; renderPalette(); };
+  $('#ringTools').onclick = e => {
+    const f = e.target.closest('[data-fill]'), c = e.target.closest('[data-clear]');
+    if (f) fillRing(+f.dataset.fill); else if (c) clearRing(+c.dataset.clear); else return;
+    save(); renderPalette(); renderRingTools(); updatePackInfo(); };
+  $('#packCanvas').addEventListener('pointerdown', e => {
+    const d = ensureDraft(), cv = $('#packCanvas'), r = cv.getBoundingClientRect(), k = cv.width / r.width;
+    const mx = (e.clientX - r.left) * k - cv.width / 2, my = (e.clientY - r.top) * k - cv.height / 2;
+    let best = null, bd = 1e9;
+    ringsOf(d.size).forEach((rg, ri) => { for (let i = 0; i < rg.n; i++) { const p = slotPos(ri, i, d.size, 138), dd = Math.hypot(p.x - mx, p.y - my); if (dd < bd) { bd = dd; best = [ri, i]; } } });
+    if (best && bd < 24 * 1.3) { if (placeAt(best[0], best[1])) { save(); renderPalette(); renderRingTools(); updatePackInfo(); } }
+  });
+  const sl = (id, fn) => $(id).oninput = e => { fn(+e.target.value); save(); updatePackInfo(); };
+  sl('#rB', v => ensureDraft().burst = v / 100);
+  sl('#rL', v => ensureDraft().lift = v / 100);
+  sl('#rFu', v => ensureDraft().fuse = v / 10);
+  $('#btnBuild').onclick = buildShell;
+  // 打ち上げ
+  $('#shelf').onclick = e => { const b = e.target.closest('[data-launch]'); if (b) startLaunch(+b.dataset.launch); };
+  $('#btnFinale').onclick = finale;
+  // 記録
+  $('#btnSound').onclick = () => { state.settings.sound = !state.settings.sound; save(); renderLog(); if (state.settings.sound) audio(); };
+  $('#btnQuality').onclick = () => { state.settings.low = !state.settings.low; save(); renderLog(); };
+  $('#btnAid').onclick = () => { state.money += 800; save(); renderHeader(); renderLog(); toast('支援金 ¥800 を受け取りました'); };
+  $('#btnExport').onclick = exportData;
+  $('#btnImport').onclick = () => $('#fileImport').click();
+  $('#fileImport').onchange = e => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; };
+  $('#btnReset').onclick = async () => {
+    if (await confirmDlg('すべての記録・星・玉を消して、最初からやり直します。元に戻せません。', '消してやり直す')) {
+      state = defaultState(); packSel = null; sim.feed = []; save(); renderAll(); toast('最初からやり直します');
+    }
+  };
+  window.addEventListener('resize', () => { if (state.view === 'launch') resizeSky(); });
+  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+}
+function makeIcon() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 180;
+    const x = c.getContext('2d'); x.fillStyle = '#0a0d1a'; x.fillRect(0, 0, 180, 180);
+    x.strokeStyle = '#ffb02e'; x.lineWidth = 8; x.lineCap = 'round';
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; x.beginPath(); x.moveTo(90 + Math.cos(a) * 26, 84 + Math.sin(a) * 26); x.lineTo(90 + Math.cos(a) * 58, 84 + Math.sin(a) * 58); x.stroke(); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(90, 84, 12, 0, 7); x.fill();
+    $('#touchicon').href = c.toDataURL('image/png');
+  } catch (e) { /* アイコン生成に失敗しても動作に影響なし */ }
+}
+
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(0.05, (t - last) / 1000); last = t;
+  if (sim.flights.length || sim.parts.length || sim.flashes.length || sim.queue.length) updateSim(dt);
+  if (state.view === 'launch') drawSky();
+  if (mg.on && state.view === 'star') drawMg(dt);
+  requestAnimationFrame(frame);
+}
+
+load(); makeIcon(); bindEvents(); renderAll();
+if (!state.tutorial) { showTutorial().then(() => { state.tutorial = true; save(); }); }
+requestAnimationFrame(frame);
+window.addEventListener('beforeunload', save);
+</script>
+</body>
+</html>

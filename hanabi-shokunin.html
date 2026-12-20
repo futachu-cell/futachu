@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a0d1a">
 <title>花火職人 ― 星から作る花火シミュレーション</title>
+<meta name="claude:search" content="花火の星づくりから玉詰め、打ち上げまでを体験する花火職人シミュレーションゲーム。色と配合を決めて星を作り、玉に詰めて夜空に打ち上げ、得点と賞金を競います。暗い夜空に光る花火のスマホ向けゲームで、花火師、クラフト、育成ゲームとも呼べます。">
 <link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d1a'/%3E%3Ccircle cx='32' cy='30' r='4' fill='%23ffb02e'/%3E%3Cg stroke='%23ffb02e' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M32 8v10M32 42v10M10 30h10M44 30h10M16 14l7 7M41 39l7 7M48 14l-7 7M23 39l-7 7'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" id="touchicon" href="">
 <style>
@@ -214,8 +215,7 @@ nav button[aria-current="page"]{color:var(--accent);font-weight:700}
   <div class="card">
     <h2>データ</h2>
     <p class="sub">記録はこの端末の中だけに保存されます。機種変更の前に書き出しておくと安心です。</p>
-    <div class="row"><button class="btn" id="btnExport">書き出す</button><button class="btn" id="btnImport">読み込む</button><button class="btn danger" id="btnReset">最初からやり直す</button></div>
-    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <div class="row"><button class="btn" id="btnExport">書き出す（コピー）</button><button class="btn" id="btnImport">読み込む</button><button class="btn danger" id="btnReset">最初からやり直す</button></div>
     <p class="hint" id="verNote" style="margin-top:16px"></p>
   </div>
 </section>
@@ -326,7 +326,7 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
 }
-function modal(html, buttons) {
+function modal(html, buttons, getter) {
   return new Promise(res => {
     const root = $('#modalRoot');
     root.innerHTML = '<div class="modal" role="dialog" aria-modal="true"><div class="box">' + html + '<div class="row" style="margin-top:16px;justify-content:flex-end" id="mbtns"></div></div></div>';
@@ -336,7 +336,7 @@ function modal(html, buttons) {
       el.className = 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : '');
       if (b.primary) el.style.width = 'auto';
       el.textContent = b.label;
-      el.onclick = () => { root.innerHTML = ''; res(b.value); };
+      el.onclick = () => { const v = (b.value === 'go' && getter) ? getter() : b.value; root.innerHTML = ''; res(v); };
       bx.appendChild(el);
     });
     const first = $('#mbtns button', root); if (first) first.focus();
@@ -1011,23 +1011,21 @@ function renderLog() {
   $('#verNote').textContent = '花火職人 バージョン ' + APP_VERSION;
 }
 function exportData() {
-  const blob = new Blob([JSON.stringify(state)], {type: 'application/json'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'hanabi-shokunin-save.json'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('書き出しました');
+  const text = JSON.stringify(state);
+  const done = () => toast('コピーしました。メモアプリなどに貼って保管してください');
+  const fallback = () => modal('<h2>書き出し</h2><p class="sub">下の文字を全部コピーして保管してください。</p><textarea readonly style="width:100%;height:140px;font-size:16px;background:var(--surface2);color:var(--text)">' + esc(text) + '</textarea>', [{label:'閉じる', value:true, primary:true}]);
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch (e) { fallback(); }
 }
-function importData(file) {
-  const rd = new FileReader();
-  rd.onload = async () => {
-    let raw;
-    try { raw = JSON.parse(rd.result); } catch (e) { toast('読み込めません：ファイルの形式が違います'); return; }
-    if (!raw || typeof raw.money !== 'number' || !Array.isArray(raw.stars)) { toast('読み込めません：花火職人のデータではありません'); return; }
-    if (!(await confirmDlg('いまのデータを、読み込むデータで置き換えます。よろしいですか？', '置き換える'))) return;
-    state = sanitize(raw); save(); renderAll(); toast('読み込みました');
-  };
-  rd.onerror = () => toast('ファイルを読めませんでした');
-  rd.readAsText(file);
+async function importDialog() {
+  const r = await modal('<h2>読み込み</h2><p class="sub">書き出した文字を貼り付けてください。</p><textarea id="impText" style="width:100%;height:140px;font-size:16px;background:var(--surface2);color:var(--text)"></textarea>', [{label:'やめる', value:null}, {label:'読み込む', value:'go', primary:true}], () => $('#impText').value);
+  if (r) applyImport(r);
+}
+async function applyImport(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch (e) { toast('読み込めません：形式が違います'); return; }
+  if (!raw || typeof raw.money !== 'number' || !Array.isArray(raw.stars)) { toast('読み込めません：花火職人のデータではありません'); return; }
+  if (!(await confirmDlg('いまのデータを、読み込むデータで置き換えます。よろしいですか？', '置き換える'))) return;
+  state = sanitize(raw); save(); renderAll(); toast('読み込みました');
 }
 
 /* ================= 初期化・イベント ================= */
@@ -1073,8 +1071,7 @@ function bindEvents() {
   $('#btnQuality').onclick = () => { state.settings.low = !state.settings.low; save(); renderLog(); };
   $('#btnAid').onclick = () => { state.money += 800; save(); renderHeader(); renderLog(); toast('支援金 ¥800 を受け取りました'); };
   $('#btnExport').onclick = exportData;
-  $('#btnImport').onclick = () => $('#fileImport').click();
-  $('#fileImport').onchange = e => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; };
+  $('#btnImport').onclick = importDialog;
   $('#btnReset').onclick = async () => {
     if (await confirmDlg('すべての記録・星・玉を消して、最初からやり直します。元に戻せません。', '消してやり直す')) {
       state = defaultState(); packSel = null; sim.feed = []; save(); renderAll(); toast('最初からやり直します');
